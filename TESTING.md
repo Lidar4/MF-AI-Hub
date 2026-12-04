@@ -14,14 +14,14 @@ npm run dev       # local dev server
 
 ## Automated tests
 
-`src/App.test.tsx` runs under Vitest with jsdom and React Testing Library (`vitest.config.ts`, `src/test/setup.ts`). 12 tests cover:
+`src/App.test.tsx` runs under Vitest with jsdom and React Testing Library (`vitest.config.ts`, `src/test/setup.ts`). 15 tests cover:
 
 - Navigation: `aria-current` tracking and accessible names on icon-only controls.
 - Task board: adding repeated tasks without duplicate React keys, and toggling completion updating the Overview counter.
 - Search: per-page filtering, Escape-to-clear, and the `/` focus shortcut.
 - Chat: sending a message and appending it to an `aria-live` log.
 - Agents/plugins: switch accessible name and state, plugin install reflected in stats, details disclosure.
-- Settings: theme switching and language preference feedback.
+- Settings: theme switching, language preference feedback, persistence across a reload, the note staying on the Settings page, and a graceful fallback when `localStorage` throws.
 
 ## CI
 
@@ -34,7 +34,7 @@ Locally executed in this environment (Node v22.22.3, npm 10.9.8) against this br
 | Check | Command | Result |
 | --- | --- | --- |
 | Lockfile install | `npm ci` | passed (352 packages) |
-| Tests | `npm test` | passed, 12/12 |
+| Tests | `npm test` | passed, 15/15 |
 | Typecheck | `npm run typecheck` | passed |
 | Production build | `npm run build` | passed (`dist/` generated, PWA service worker written) |
 

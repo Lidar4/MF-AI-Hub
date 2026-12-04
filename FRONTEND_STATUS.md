@@ -10,11 +10,12 @@
 - Task board with stable ids: tasks can be added repeatedly and toggled complete; Overview stats derive from live state.
 - Accessible controls: labelled search/compose/selects, labelled and keyboard-focusable switches, `aria-current` navigation, `aria-live` chat log, focus-visible styling, Escape-to-close mobile drawer.
 - Vite PWA manifest and service-worker build configuration.
-- Vitest + Testing Library suite (12 tests) and a workflow that runs `npm ci`, tests, typecheck, and production build on the feature branch and PRs targeting main.
+- Theme and language preferences persist in `localStorage` and survive a reload, with a no-op fallback if storage is blocked.
+- Vitest + Testing Library suite (15 tests) and a workflow that runs `npm ci`, tests, typecheck, and production build on the feature branch and PRs targeting main.
 
 ## Verification status
 
-Locally executed in this environment (Node v22.22.3, npm 10.9.8): `npm ci` (352 packages), `npm test` (12/12 passed), `npm run typecheck` (passed), `npm run build` (passed). The CI workflow was updated to use `npm ci` with npm caching and now runs the test suite as well; its result on the pushed commit should be confirmed on the Actions tab.
+Locally executed in this environment (Node v22.22.3, npm 10.9.8): `npm ci` (352 packages), `npm test` (15/15 passed), `npm run typecheck` (passed), `npm run build` (passed). The CI workflow was updated to use `npm ci` with npm caching and now runs the test suite as well; its result on the pushed commit should be confirmed on the Actions tab.
 
 No real-browser session, mobile-device check, screen-reader pass, offline test, or PWA installation test was executed in this environment. See [TESTING.md](TESTING.md).
 

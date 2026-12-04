@@ -21,12 +21,13 @@ Stabilization pass on this branch. Existing architecture (React + TypeScript + V
 - Fixed the light theme: sidebar, banner, chat bubbles, category pills, status badges, and icon tiles now use theme tokens instead of hardcoded dark colors.
 - Repaired dead controls: Help button, agent `Details` disclosure, language preference feedback, live Overview counters.
 - Accessibility: labelled search/compose/selects, keyboard-focusable switches with accessible names, `aria-current`, `aria-live` chat log, focus-visible outlines, Escape-to-close mobile drawer, larger minimum font sizes.
-- Added Vitest + Testing Library with 12 component tests; enabled `noUnusedLocals`/`noUnusedParameters`.
+- Made theme and language preferences persist in `localStorage` (surviving reload, with a guarded fallback when storage is blocked) and moved the language note so it only renders on Settings.
+- Added Vitest + Testing Library with 15 component tests; enabled `noUnusedLocals`/`noUnusedParameters`.
 - Reformatted `src/styles.css` from a minified blob into readable rules without changing its structure.
 
 ## Verification
 
-Locally executed here (Node v22.22.3, npm 10.9.8): `npm ci`, `npm test` (12/12), `npm run typecheck`, `npm run build` — all passed.
+Locally executed here (Node v22.22.3, npm 10.9.8): `npm ci`, `npm test` (15/15), `npm run typecheck`, `npm run build` — all passed.
 
 No real browser or Android device was available. Browser rendering, responsive layout, screen-reader output, PWA installation/offline, and backend/security tests remain **not run**. See [TESTING.md](TESTING.md).
 

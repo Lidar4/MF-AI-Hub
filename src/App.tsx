@@ -36,6 +36,24 @@ let idCounter = 0;
 /** Stable, collision-free ids so repeated items never produce duplicate React keys. */
 const nextId = (prefix: string) => `${prefix}-${++idCounter}`;
 
+/** Read a small preference. Storage can be unavailable (private mode, SSR, quota), so never throw. */
+function readStored(key: string, fallback: string): string {
+  try {
+    return window.localStorage.getItem(key) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/** Persist a small preference, ignoring environments where storage is blocked. */
+function writeStored(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    /* preferences simply do not persist; the UI stays usable */
+  }
+}
+
 export default function App() {
   const [page, setPage] = useState<Page>('Overview');
   const [mobileNav, setMobileNav] = useState(false);
@@ -47,8 +65,8 @@ export default function App() {
   const [agents, setAgents] = useState(agentList.map(a => ({ ...a, enabled: true, detail: false })));
   const [plugins, setPlugins] = useState(pluginList.map(p => ({ ...p, installed: p.name === 'GitHub' })));
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
-  const [theme, setTheme] = useState<Theme>('Dark');
-  const [language, setLanguage] = useState('English');
+  const [theme, setTheme] = useState<Theme>(() => readStored('mf-theme', 'Dark') === 'Light' ? 'Light' : 'Dark');
+  const [language, setLanguage] = useState<string>(() => readStored('mf-language', 'English'));
 
   const searchRef = useRef<HTMLInputElement>(null);
   const chatLogRef = useRef<HTMLDivElement>(null);
@@ -155,6 +173,10 @@ export default function App() {
     if (log) log.scrollTop = log.scrollHeight;
   }, [messages, page]);
 
+  /* Preferences survive a reload, so the Settings controls do something durable. */
+  useEffect(() => { writeStored('mf-theme', theme); }, [theme]);
+  useEffect(() => { writeStored('mf-language', language); }, [language]);
+
   const searchHint = term
     ? 'Search filters the agents, plugins, tasks and chat messages on the current page. Press Escape to clear.'
     : 'Search workspace. Press / to focus this field.';
@@ -196,8 +218,7 @@ export default function App() {
 
         {page === 'Usage' && <div className="section-grid"><section className="panel" aria-labelledby="activity-title"><div className="panel-head"><div><h3 id="activity-title">Workspace activity</h3><p>Illustrative data, not actual usage</p></div><span className="demo-tag">DEMO DATA</span></div><div className="usage-big">{tasks.length} <small>tasks in board</small></div><div className="bars" role="img" aria-label="Illustrative weekly activity chart">{ [35,62,48,82,55,72,43].map((v, i) => <div className="bar-wrap" key={i}><div className="bar" style={{height:v+'%'}}/><small>{['M','T','W','T','F','S','S'][i]}</small></div>) }</div></section><section className="panel" aria-labelledby="connection-title"><h3 id="connection-title">Connection status</h3><p className="muted">No AI provider is connected in this frontend-only phase.</p><div className="connection-row"><span className="status-dot off" aria-hidden="true"/> AI providers <b>Not connected</b></div><div className="connection-row"><span className="status-dot on" aria-hidden="true"/> Local demo storage <b>Available</b></div></section></div>}
 
-        {page === 'Settings' && <section className="panel settings-panel"><div><h3>Appearance</h3><p>Choose the workspace theme.</p></div><div className="setting-row"><div><b id="theme-label">Theme</b><small>Applies to this preview</small></div><select aria-labelledby="theme-label" value={theme} onChange={e => setTheme(e.target.value as Theme)}><option>Dark</option><option>Light</option></select></div><div className="setting-row"><div><b id="language-label">Workspace language</b><small>Interface language preference</small></div><select aria-labelledby="language-label" value={language} onChange={e => setLanguage(e.target.value)}><option>English</option><option>বাংলা</option></select></div><div className="setting-row"><div><b>About MF AI Hub</b><small>Frontend foundation · Version 0.1.0</small></div><span className="demo-tag">PREVIEW</span></div></section>}
-        {language !== 'English' && <p className="filter-note" role="status">Language preference saved locally as “{language}”. Translated interface strings ship in a later phase — English remains the default for now.</p>}
+        {page === 'Settings' && <section className="panel settings-panel"><div><h3>Appearance</h3><p>Choose the workspace theme.</p></div><div className="setting-row"><div><b id="theme-label">Theme</b><small>Applies to this preview</small></div><select aria-labelledby="theme-label" value={theme} onChange={e => setTheme(e.target.value as Theme)}><option>Dark</option><option>Light</option></select></div><div className="setting-row"><div><b id="language-label">Workspace language</b><small>Interface language preference</small></div><select aria-labelledby="language-label" value={language} onChange={e => setLanguage(e.target.value)}><option>English</option><option>বাংলা</option></select></div><div className="setting-row"><div><b>About MF AI Hub</b><small>Frontend foundation · Version 0.1.0</small></div><span className="demo-tag">PREVIEW</span></div>{language !== 'English' && <p className="settings-note" role="status">Language preference saved on this device as “{language}”. Translated interface strings ship in a later phase, so the interface stays in English for now.</p>}</section>}
 
         <footer className="footer"><span>MF AI Hub <b>·</b> Frontend foundation</span><span><span className="live-dot" aria-hidden="true"/> Demo environment · Backend not connected</span></footer>
       </div>

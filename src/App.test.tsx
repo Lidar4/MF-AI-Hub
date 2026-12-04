@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
 
 const navButton = (name: string) => screen.getByRole('button', { name });
+
+/* Preferences persist in localStorage, so each test starts from a clean device. */
+beforeEach(() => window.localStorage.clear());
 
 describe('navigation', () => {
   it('marks the active page with aria-current', async () => {
@@ -163,5 +166,53 @@ describe('settings', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Workspace language' }), 'বাংলা');
 
     expect(screen.getByRole('status')).toHaveTextContent('বাংলা');
+    expect(window.localStorage.getItem('mf-language')).toBe('বাংলা');
+  });
+
+  it('keeps the language note on Settings rather than every page', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(navButton('Settings'));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Workspace language' }), 'বাংলা');
+    await user.click(navButton('Overview'));
+
+    expect(screen.queryByText(/Language preference saved/)).not.toBeInTheDocument();
+  });
+
+  it('remembers the theme across a reload', async () => {
+    const user = userEvent.setup();
+    const first = render(<App />);
+
+    await user.click(navButton('Settings'));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Theme' }), 'Light');
+    first.unmount();
+
+    const { container } = render(<App />);
+
+    /* The shell is themed from stored state as soon as it mounts. */
+    expect(container.querySelector('.app-shell')).toHaveAttribute('data-theme', 'light');
+
+    await user.click(navButton('Settings'));
+    expect(screen.getByRole('combobox', { name: 'Theme' })).toHaveValue('Light');
+  });
+
+  it('stays usable when storage is blocked', async () => {
+    const user = userEvent.setup();
+    const setItem = window.localStorage.setItem;
+    const getItem = window.localStorage.getItem;
+    window.localStorage.setItem = () => { throw new Error('quota exceeded'); };
+    window.localStorage.getItem = () => { throw new Error('storage disabled'); };
+
+    try {
+      render(<App />);
+      await user.click(navButton('Settings'));
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Theme' }), 'Light');
+
+      expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+    } finally {
+      window.localStorage.setItem = setItem;
+      window.localStorage.getItem = getItem;
+    }
   });
 });
