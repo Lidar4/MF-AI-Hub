@@ -2,42 +2,44 @@
 
 A mobile-first frontend foundation for a future universal AI workspace.
 
-## Current phase
+## Current state
 
-Frontend-only preview. No real AI provider, backend, database, or external integration is connected. Demo interactions are clearly labeled.
+This branch contains a React 18 + TypeScript + Vite frontend preview. The current application is client-only: its chat responses, agents, plugins, tasks, and usage metrics are demo data. There is no backend, authentication, database, connected AI provider, live GitHub integration, or native Android package. A demo button or catalog entry must not be interpreted as a working external integration.
 
-## Requirements
+## Requirements and local development
 
 - Node.js 20+
 - npm
-
-## Run locally / in Codespaces
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open the forwarded port shown by Codespaces (Vite defaults to 5173).
-
-## Quality checks
+Open the Vite URL (port 5173 by default). Quality checks:
 
 ```bash
 npm run typecheck
 npm run build
 ```
 
-## PWA
+The GitHub Actions workflow passed these checks on the current feature-branch commit; see [Testing](TESTING.md) for the run and outstanding verification. This does not establish browser, Android, or PWA installation behavior.
 
-The app includes a web app manifest and service-worker configuration through Vite PWA. Installability depends on browser support and secure hosting.
+## PWA and mobile
 
-## Documentation
+The Vite build is configured with a web app manifest and service-worker generation. Installability and offline behavior still require browser/device verification; this is not an APK.
 
-- [Project plan](PROJECT_PLAN.md)
+## Project documents
+
 - [Architecture](ARCHITECTURE.md)
+- [Project plan](PROJECT_PLAN.md)
 - [Frontend status](FRONTEND_STATUS.md)
 - [Development handoff](DEVELOPMENT_HANDOFF.md)
+- [API documentation and proposed contracts](API_DOCUMENTATION.md)
+- [Plugin development and security boundary](PLUGIN_DEVELOPMENT.md)
+- [Security](SECURITY.md)
+- [Testing and verification](TESTING.md)
 
-## Important
+## Safety and integration policy
 
-This is not a native Android APK. It is a responsive web app intended to be installable as a PWA. All AI, agent, plugin and usage data is mock/demo data until a separately reviewed backend phase.
+Do not put provider credentials or GitHub tokens in browser code or commit them to the repository. Future connectors must use supported authentication, least privilege, explicit user consent, and server-side secret handling. Do not imply that paid services, account access, deployments, or provider limits have been bypassed. See [Security](SECURITY.md).

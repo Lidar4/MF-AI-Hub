@@ -1,33 +1,38 @@
 # MF AI Hub — Project Plan
 
 ## Product direction
-A unified workspace for conversations, AI agents, plugins, tasks and usage monitoring.
 
-## Phase 1 — Frontend foundation
-- [x] Responsive dashboard and navigation
-- [x] Chat UI with clearly marked simulated responses
-- [x] Agent manager with local demo toggles
-- [x] Plugin catalog with local demo install toggles
-- [x] Task board with local demo task creation
-- [x] Usage preview with explicitly illustrative data
-- [x] Settings and theme selection
-- [x] PWA manifest and service-worker configuration
-- [ ] Install dependencies and run a production build
-- [ ] Test on a real Android browser
-- [ ] Review accessibility and offline behavior
+A mobile-first workspace for conversations, assistants, plugins, integrations, tasks, and usage monitoring. The product is not complete until implementation and verification are evidenced; a visual preview is not an integration.
 
-## Later phases (not implemented)
-1. Backend/API design and authentication
-2. Secure connector and plugin contracts
-3. GitHub integration with least-privilege permissions
-4. Agent orchestration and task handoff
-5. Usage monitoring based on real provider data
-6. Persistent database and user accounts
-7. Optional Android packaging
+## Phase 1 — Repository audit and frontend stabilization
+
+- [x] Inspect feature-branch tree, existing UI, project docs, package scripts, PWA configuration, and workflow.
+- [x] Preserve the existing React/Vite preview and its explicit demo-only labeling.
+- [x] Record architecture, API/plugin/security/testing boundaries and honest handoff status.
+- [x] GitHub Actions dependency installation, TypeScript check, and production build passed on commit `ff216b42ac1c03f64c7ae0aa222ddf996a30d83a` ([workflow run 47372556501](https://github.com/Lidar4/MF-AI-Hub/actions/runs/47372556501)).
+- [ ] Verify keyboard/accessibility behavior and responsive layouts in a browser.
+- [ ] Test PWA offline behavior and installability, including an Android browser.
+
+Phase 1 remains **in progress** until the manual browser/device checks above are performed.
+
+## Remaining phases
+
+1. [ ] Complete frontend functionality and responsive/accessibility testing. Add missing requested screens (connector manager, task history, GitHub integration, authentication, developer/plugin management) with clear demo/live status.
+2. [ ] Backend foundation: FastAPI, typed REST schemas, persistence, SQLite and migration strategy.
+3. [ ] Authentication, secure session handling, authorization, and server-side secret configuration.
+4. [ ] Provider-independent agent registration, capabilities, availability, configuration, execution history, and errors.
+5. [ ] Plugin/connector contracts, registry, permission and lifecycle handling, isolation strategy, and contract tests.
+6. [ ] Officially supported GitHub authentication and least-privilege repository/issue/PR workflows.
+7. [ ] Optional local AI runtime, availability checks, setup guidance, and transparent service cost/status.
+8. [ ] Task routing, progress, failure/fallback policy, and complete context-preserving handoffs.
+9. [ ] Real usage data and audit logging with appropriate privacy controls.
+10. [ ] PWA verification, then decide and validate an Android packaging strategy only after web stability.
+11. [ ] Full automated and manual QA, security review, current documentation, and release preparation.
 
 ## Constraints
-- Prefer free and open-source tools.
-- Never require users to expose API keys in source code.
-- Use official authentication and provider-supported integrations only.
-- Do not imply that demo interactions are real AI actions.
-- No public deployment or paid service activation without explicit approval.
+
+- Prefer free/open-source services where practical; do not activate paid services or publicly deploy without explicit approval.
+- Never expose API keys/tokens in frontend code or source control.
+- Use supported authentication; never evade provider authentication, subscription, rate, or usage limits.
+- Never represent mock data as a live connection or report unexecuted tests as passed.
+- Do not modify `main`; continue on `feat/frontend-foundation` or a separately authorized feature branch.
