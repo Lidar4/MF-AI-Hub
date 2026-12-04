@@ -9,6 +9,10 @@
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "dev:api": "node --watch server/index.ts",
+    "start:server": "NODE_ENV=production node server/index.ts",
+    "server": "node server/index.ts",
+    "migrate": "node server/db/migrate-cli.ts",
     "test:watch": "vitest"
   },
   "dependencies": {
@@ -27,6 +31,6 @@
     "typescript": "~5.6.2",
     "vite": "^6.0.7",
     "vite-plugin-pwa": "^0.21.1",
-    "vitest": "^2.1.9"
+    "vitest": "^3.2.7"
   }
 }

@@ -20,5 +20,19 @@ export default defineConfig({
       }
     })
   ],
-  server: { host: '0.0.0.0' }
+  server: {
+    host: '0.0.0.0',
+    port: 5173,
+    // Same-origin API in dev, so cookies work exactly as they do in production.
+    proxy: {
+      '/api': {
+        target: process.env.API_PROXY_TARGET ?? 'http://127.0.0.1:8787',
+        changeOrigin: false
+      }
+    }
+  },
+  build: {
+    outDir: 'dist',
+    sourcemap: false
+  }
 });

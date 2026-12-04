@@ -1,46 +1,67 @@
 # MF AI Hub
 
-A mobile-first frontend foundation for a future universal AI workspace.
+A full-stack AI workspace: chat with streaming responses, configurable agents,
+executable tasks, installable plugins, and real usage accounting — backed by a
+Node API and a SQLite database.
 
-## Current state
+## What it actually does
 
-This branch contains a React 18 + TypeScript + Vite frontend preview. The current application is client-only: its chat responses, agents, plugins, tasks, and usage metrics are demo data. There is no backend, authentication, database, connected AI provider, live GitHub integration, or native Android package. A demo button or catalog entry must not be interpreted as a working external integration.
+- **Chat** — streams replies from a real provider through a server-side adapter
+  (OpenAI, OpenRouter or Anthropic). Conversation history is persisted.
+- **Agents** — saved instructions, model, temperature and enabled state.
+- **Tasks** — create, run, and keep the result or the error. Status is real.
+- **Plugins** — validated manifests, permission gating, and a bounded tool-calling
+  loop used when running agents.
+- **Usage** — request and token counts taken from provider responses. Empty until
+  a real call happens.
+- **Accounts** — email/password with scrypt hashing and `HttpOnly` cookie sessions.
 
-## Requirements and local development
+If no provider key is configured, the app says so and refuses to answer. It never
+returns a simulated reply.
 
-- Node.js 20+
-- npm
+## Requirements
+
+- Node.js **22.5+** (uses built-in `node:sqlite`; no native build step)
+- One AI provider key (optional — the app runs without one)
+
+## Quick start
 
 ```bash
 npm ci
-npm run dev
+npm run build
+npm run server          # http://localhost:8787 — app + API
 ```
 
-`npm ci` installs from the committed `package-lock.json`, so local and CI installs resolve identically. Open the Vite URL (port 5173 by default). Quality checks:
+Development with hot reload:
 
 ```bash
-npm test
+npm run dev:api         # API on :8787
+npm run dev             # Vite on :5173, proxies /api
+```
+
+Configure with environment variables — see `.env.example`. At minimum set one of
+`OPENAI_API_KEY`, `OPENROUTER_API_KEY` or `ANTHROPIC_API_KEY`, and set
+`TOKEN_ENCRYPTION_KEY` in production.
+
+## Quality gates
+
+```bash
+npm test                # 76 tests (client + server)
 npm run typecheck
 npm run build
 ```
 
-All three run in CI via `.github/workflows/frontend-check.yml` using `npm ci`, npm caching, and a read-only token. See [Testing](TESTING.md) for what has and has not been verified. This does not establish browser, Android, or PWA installation behavior.
+## Documentation
 
-## PWA and mobile
+- [Architecture](ARCHITECTURE.md) — topology, data model, request flows, trade-offs
+- [Deployment](DEPLOYMENT.md) — hosting options, environment, verification
+- [Testing](TESTING.md) — what is covered and what was actually executed
+- [Security](SECURITY.md) — controls and known gaps
+- [Development handoff](DEVELOPMENT_HANDOFF.md) — state and incomplete work
+- [API documentation](API_DOCUMENTATION.md)
+- [Plugin development](PLUGIN_DEVELOPMENT.md)
 
-The Vite build is configured with a web app manifest and service-worker generation. Installability and offline behavior still require browser/device verification; this is not an APK.
+## Safety
 
-## Project documents
-
-- [Architecture](ARCHITECTURE.md)
-- [Project plan](PROJECT_PLAN.md)
-- [Frontend status](FRONTEND_STATUS.md)
-- [Development handoff](DEVELOPMENT_HANDOFF.md)
-- [API documentation and proposed contracts](API_DOCUMENTATION.md)
-- [Plugin development and security boundary](PLUGIN_DEVELOPMENT.md)
-- [Security](SECURITY.md)
-- [Testing and verification](TESTING.md)
-
-## Safety and integration policy
-
-Do not put provider credentials or GitHub tokens in browser code or commit them to the repository. Future connectors must use supported authentication, least privilege, explicit user consent, and server-side secret handling. Do not imply that paid services, account access, deployments, or provider limits have been bypassed. See [Security](SECURITY.md).
+Never commit provider keys or `.env` files. Keys are read only on the server and
+are never exposed to the browser. See [Security](SECURITY.md).

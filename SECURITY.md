@@ -1,24 +1,53 @@
 # Security
 
-## Current security posture and limits
+## Implemented controls
 
-MF AI Hub on this branch is a frontend-only preview. It has no authentication, backend authorization, database, secret storage, provider calls, or executable plugin runtime. Demo UI state is not a security control. This document states implementation requirements; it is not a certification or security audit.
+| Area | Control |
+| --- | --- |
+| Passwords | `scrypt` (64-byte key, 16-byte random salt per user), constant-time compare |
+| Sessions | Opaque 32-byte random tokens; only SHA-256 hashes stored; `HttpOnly`, `SameSite=Lax`, `Secure` in production |
+| Session revocation | Logout revokes the row; password change revokes **all** sessions for the user |
+| Authorization | Every user-owned query filters on `user_id`; cross-user access returns 404 (not 403) so ids cannot be probed |
+| Token at rest | Third-party OAuth tokens encrypted with AES-256-GCM (`TOKEN_ENCRYPTION_KEY`) |
+| Input validation | Typed validators for strings, emails, passwords, numbers, enums, booleans; JSON body capped at 256 KB |
+| Rate limiting | Login/register 10/min/IP; AI endpoints 20/min/IP (in-process) |
+| HTTP headers | `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` |
+| Path traversal | Static handler normalises and confines paths to `dist/`; traversal attempts return `index.html` |
+| Secret exposure | Provider keys read only server-side; `/api/capabilities` reports `configured: true/false`, never values |
+| Error surfaces | Unexpected errors log server-side and return a generic message; no stack traces to clients |
+| Account enumeration | Login failures are uniform ("Invalid email or password") |
 
-## Required controls before live integrations
+## Verified by tests
 
-- Choose a supported authentication method and implement secure session lifecycle, CSRF protections as applicable, and server-side authorization on every resource/action.
-- Keep provider and GitHub credentials on the server or an approved secret manager. Never embed credentials in source, Vite `VITE_*` variables, static assets, browser storage, URLs, or logs.
-- Validate and bound all user and provider input; use safe output rendering; return non-sensitive errors with correlation IDs.
-- Apply least privilege and explicit consent. Separate read from write permissions, validate resource ownership, support revocation, and record sensitive actions in an access-controlled audit log.
-- Treat rate limits and authorization failures as real; respect provider policies and do not retry in a way that evades limits.
-- Do not execute untrusted plugins in the UI or trusted backend process. Require a reviewed sandbox, isolation, resource/network controls, and security tests before enabling executable plugins.
-- Protect database access, apply migrations deliberately, define retention and backup policies, and avoid logging conversation content or secrets unnecessarily.
-- Use dependency updates and automated security checks; pin/review dependencies and GitHub Actions permissions and third-party actions.
+`server/tests/` exercises these directly: password hashing and salting, wrong-key
+and tampered-ciphertext decryption failures, rate-limit enforcement, cross-user
+access denial, forged session rejection, logout invalidation, and validation
+bounds. See TESTING.md for the current counts.
 
-## Secrets and incident hygiene
+## Known gaps (be honest about these)
 
-If a secret is accidentally committed, remove it from active use by rotating/revoking it first; deleting the visible line alone does not invalidate history. Do not request real credentials in issues, logs, or chat. Establish an incident/reporting process before public integrations are enabled.
+1. **No email verification or password reset.** Accounts are usable immediately;
+   there is no recovery flow. A production system needs both.
+2. **No CSRF token.** Mitigated by `SameSite=Lax` + `HttpOnly` + same-origin
+   deployment, but a token would be stronger. Not implemented.
+3. **In-process rate limiting** resets on restart and is not shared across
+   instances. A multi-instance deployment needs a shared store.
+4. **No audit log** of security-relevant actions.
+5. **GitHub OAuth handshake incomplete** — no `/api/github/callback` route, so a
+   user cannot yet complete authorization end to end.
+6. **Plugin sandbox is allow-list based**, not an OS-level sandbox. Third-party
+   code execution is intentionally *not* supported; only built-in tools run.
+7. **No dependency CVE scanning in CI.** Run `npm audit` before releasing.
+8. **`node:sqlite` is marked experimental** in Node 22 and may change.
 
-## Release gate
+## Handling credentials
 
-A security review must examine authentication and authorization tests, secret handling, CORS/CSRF policy, input validation, dependency/workflow risks, plugin boundaries, audit/retention policy, and failure modes. No security checks or review are claimed as completed merely because these requirements are documented.
+- Never commit `.env`; only `.env.example` with placeholders is tracked.
+- Provider and OAuth secrets live only in the server environment.
+- Logs never print key material; the startup banner prints `configured` / `no key`.
+- Rotate any key that is pasted into a chat, ticket, or commit.
+
+## Reporting
+
+Treat this as a development-stage project. Do not expose it to untrusted users
+until at least email verification, CSRF tokens and `npm audit` are in place.

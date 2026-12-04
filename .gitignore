@@ -6,6 +6,12 @@ dist/
 dist-ssr/
 dev-dist/
 
+# Runtime data (SQLite database)
+data/
+*.db
+*.db-wal
+*.db-shm
+
 # Test output
 coverage/
 

@@ -2,53 +2,61 @@
 
 ## Commands
 
-Requires Node.js 20+ and npm:
-
 ```bash
-npm ci            # reproducible install from package-lock.json
-npm test          # Vitest + Testing Library component tests
+npm ci            # reproducible install
+npm test          # 76 tests: client (jsdom) + server (real handlers, real DB)
 npm run typecheck # tsc --noEmit
 npm run build     # typecheck + production Vite build
-npm run dev       # local dev server
+npm run migrate   # apply database migrations
+npm run dev       # Vite dev server (proxies /api to :8787)
+npm run server    # API server (:8787) serving dist/ and the API
 ```
 
-## Automated tests
+Two Vitest projects run from one config (`vitest.config.ts`):
 
-`src/App.test.tsx` runs under Vitest with jsdom and React Testing Library (`vitest.config.ts`, `src/test/setup.ts`). 15 tests cover:
+- **client** — React component tests in jsdom against a mocked `fetch` that
+  mirrors the real API contract.
+- **server** — API, auth, security, plugin, adapter and migration tests against
+  **real** request handlers, a **real** in-memory SQLite database and a local
+  SSE stub provider. No backend mocks.
 
-- Navigation: `aria-current` tracking and accessible names on icon-only controls.
-- Task board: adding repeated tasks without duplicate React keys, and toggling completion updating the Overview counter.
-- Search: per-page filtering, Escape-to-clear, and the `/` focus shortcut.
-- Chat: sending a message and appending it to an `aria-live` log.
-- Agents/plugins: switch accessible name and state, plugin install reflected in stats, details disclosure.
-- Settings: theme switching, language preference feedback, persistence across a reload, the note staying on the Settings page, and a graceful fallback when `localStorage` throws.
+## What is covered
 
-## CI
+| Suite | Focus |
+| --- | --- |
+| `server/tests/auth.test.ts` | Register/login validation, session lifecycle, logout, forged cookies, cross-user isolation |
+| `server/tests/api.test.ts` | Health, capabilities, route normalisation, agents, tasks, chat refusal, usage, account, GitHub states |
+| `server/tests/plugins.test.ts` | Manifest validation, lifecycle, permission rejection, network-permission refusal, user isolation |
+| `server/tests/security.test.ts` | scrypt hashing/salting, AES-GCM round-trip/tamper, session token hashing, rate limiting, validators, body limits |
+| `server/tests/ai-adapter.test.ts` | Real SSE streaming, usage aggregation, 429 mapping, unconfigured-provider refusal |
+| `server/tests/migrations.test.ts` | Full schema, idempotency, foreign-key cascade, enum/unique constraints |
+| `src/App.test.tsx` | Sign-in flow, API-unreachable state, navigation, setup-required states, SSE rendering, preference persistence |
 
-`.github/workflows/frontend-check.yml` runs on Node 20 with `permissions: contents: read`, npm caching, `npm ci`, `npm test`, `npm run typecheck`, and `npm run build`.
+## Actually executed (this environment)
 
-## Recorded status for this work
+Node v22.22.3, npm 10.9.8.
 
-Locally executed in this environment (Node v22.22.3, npm 10.9.8) against this branch:
+| Check | Result |
+| --- | --- |
+| `npm ci` | passed (451 packages) |
+| `npm test` | **76/76 passed** |
+| `npm run typecheck` | passed |
+| `npm run build` | passed (`dist/` + service worker) |
+| Live API smoke test | register, login, agent/task/plugin CRUD, SSE chat against a stub provider, persistence verified in SQLite |
+| Path traversal probe | blocked — returns `index.html`, never file contents |
 
-| Check | Command | Result |
-| --- | --- | --- |
-| Lockfile install | `npm ci` | passed (352 packages) |
-| Tests | `npm test` | passed, 15/15 |
-| Typecheck | `npm run typecheck` | passed |
-| Production build | `npm run build` | passed (`dist/` generated, PWA service worker written) |
+## Not verified
 
-No browser or Android device was available in this environment, so the following were **not run** and must not be represented as passing: real-browser rendering and responsive layout at multiple viewports, screen-reader output, PWA install/offline behavior, touch/keyboard testing on a device, and visual contrast measurement. The light-theme token fixes and focus styles are source-level changes validated by unit tests and by inspection, not by a browser session.
-
-## Verification plan
-
-1. Run `npm ci && npm test && npm run build` on a clean machine and confirm the CI workflow is green on the pushed commit.
-2. Complete manual browser verification: responsive layout at 360/768/1280 px, keyboard tab order, focus visibility, screen-reader labels, light-theme contrast, reduced-motion, and PWA install/offline on a secure origin.
-3. Add backend tests for schemas, authentication/session lifecycle, authorization, persistence/migrations, safe errors, and API behavior when the backend exists.
-4. Add plugin contract tests for manifest validation, least-privilege grants, denial/revocation, isolation, and redacted failures before plugin execution exists.
-5. Run dependency and security checks; review findings rather than treating a clean scanner as a complete audit.
-6. Verify any Android artifact only after an actual build, installation, and artifact inspection. No APK currently exists.
+- **No real browser session here.** jsdom covers logic, not layout or paint.
+  Responsive layout, contrast, screen-reader output and PWA install/offline were
+  **not** exercised.
+- **No real provider key.** Streaming was validated against a local
+  OpenAI-compatible stub. Behaviour against live OpenAI/OpenRouter/Anthropic
+  endpoints is unverified in this environment.
+- **No deployment smoke test** — outbound network to hosting platforms is blocked
+  here (see the delivery report).
 
 ## Reporting rule
 
-For every check, report the exact command/device, whether it ran, pass/fail, and relevant limitations. Distinguish source/config inspection from executed tests. Never claim backend/API/plugin/authentication/security integration checks until those systems and their tests exist.
+Report the exact command, whether it ran, and the result. Never claim a browser,
+device, live-provider or deployment check that did not actually execute.

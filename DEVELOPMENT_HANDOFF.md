@@ -3,38 +3,59 @@
 ## Repository and branch
 
 - Repository: `Lidar4/MF-AI-Hub`
-- Working branch: `feat/frontend-foundation`
-- Repository tree and the branch's existing frontend/docs/workflow were inspected. `main` was not modified.
+- Branch: `feat/frontend-foundation`
+- `main` is untouched.
 
 ## Current state
 
-React 18 + TypeScript + Vite client-side preview with Overview, Chat, Agents, Plugins, Tasks, Usage, Settings, responsive shell, theme selection, demo interactions, and PWA build configuration. Chat, agents, plugins, tasks, and usage are not connected to real services. No backend, database, authentication, live GitHub integration, executable plugin system, or APK exists. Required docs now include API proposal, plugin development, security, and testing guidance; proposed APIs/contracts are not implemented.
+A full-stack application, not a UI mockup:
 
-## Work recorded
+- React 18 + TypeScript + Vite SPA with session bootstrap, navigation, dark/light themes.
+- Node HTTP API (`server/`) with cookie sessions, scrypt password hashing, rate limiting.
+- SQLite persistence via `node:sqlite` with versioned migrations.
+- Real streaming AI chat through server-side provider adapters (OpenAI, OpenRouter, Anthropic).
+- Agents with instructions/model/temperature; tasks with execution, results and errors.
+- Plugin manifests with validation, permission gating and a bounded tool-calling loop.
+- Usage accounting from actual provider responses; GitHub status/repo endpoints.
 
-Stabilization pass on this branch. Existing architecture (React + TypeScript + Vite) and all project files were preserved; no files were deleted.
+Everything degrades honestly: with no provider key the chat and task endpoints
+return a `409 provider_not_configured` error naming the missing variable, and the
+UI shows a setup notice instead of a simulated answer.
 
-- Added `package-lock.json` (lockfileVersion 3) and `.gitignore` (`node_modules/`, `dist/`, `dev-dist/`, coverage, env and log files).
-- CI now uses `npm ci` with npm caching, a `contents: read` token, and a test step.
-- Fixed duplicate React keys in the task board by introducing stable task ids; tasks can now be toggled and added repeatedly.
-- Made workspace search filter agents, plugins, tasks, and chat messages; added the `/` focus shortcut and Escape-to-clear.
-- Fixed the light theme: sidebar, banner, chat bubbles, category pills, status badges, and icon tiles now use theme tokens instead of hardcoded dark colors.
-- Repaired dead controls: Help button, agent `Details` disclosure, language preference feedback, live Overview counters.
-- Accessibility: labelled search/compose/selects, keyboard-focusable switches with accessible names, `aria-current`, `aria-live` chat log, focus-visible outlines, Escape-to-close mobile drawer, larger minimum font sizes.
-- Made theme and language preferences persist in `localStorage` (surviving reload, with a guarded fallback when storage is blocked) and moved the language note so it only renders on Settings.
-- Added Vitest + Testing Library with 15 component tests; enabled `noUnusedLocals`/`noUnusedParameters`.
-- Reformatted `src/styles.css` from a minified blob into readable rules without changing its structure.
+## Build and run
+
+```bash
+npm ci
+npm run build
+npm run server        # http://localhost:8787 serves the app and the API
+```
+
+Development: `npm run dev` (Vite, proxies `/api`) plus `npm run dev:api`.
 
 ## Verification
 
-Locally executed here (Node v22.22.3, npm 10.9.8): `npm ci`, `npm test` (15/15), `npm run typecheck`, `npm run build` — all passed.
+Executed here with Node v22.22.3 / npm 10.9.8: `npm ci`, `npm test` (76/76),
+`npm run typecheck`, `npm run build`, plus a live API smoke test covering auth,
+CRUD, SSE streaming against a stub provider and SQLite persistence.
 
-No real browser or Android device was available. Browser rendering, responsive layout, screen-reader output, PWA installation/offline, and backend/security tests remain **not run**. See [TESTING.md](TESTING.md).
+Not verified: real browsers, real provider endpoints, and deployment — see
+TESTING.md and the delivery report.
 
-## Next actions
+## Incomplete work, in priority order
 
-1. Complete browser verification for responsive layout, keyboard/accessibility behavior, PWA installability, and offline behavior, then confirm the updated CI workflow is green on the pushed commit.
-2. Address missing requested frontend screens with clear demo/live status and tests.
-3. Follow [PROJECT_PLAN.md](PROJECT_PLAN.md), [ARCHITECTURE.md](ARCHITECTURE.md), and [SECURITY.md](SECURITY.md). Do not expose provider secrets in browser code.
-4. Do not implement unaudited arbitrary plugin execution or claim provider support without a working, tested, officially authorized integration.
-5. Keep all work on the feature branch or a new feature branch; do not modify `main`, deploy publicly, purchase services, or change account settings without approval.
+1. **GitHub OAuth handshake.** `GET /api/github/status` and `/api/github/repos`
+   exist and read encrypted tokens, but there is no `/api/github/authorize` or
+   `/api/github/callback` route, so a user cannot complete the flow. This is the
+   single largest functional gap.
+2. **Email verification and password reset.** No recovery path exists today.
+3. **Async task queue.** Tasks execute inline during the request; long jobs need a
+   worker and a durable queue.
+4. **CSRF tokens.** Currently mitigated by `SameSite=Lax` + same-origin only.
+5. **Browser/device QA and PWA icon set** (single SVG icon; no PNG maskables).
+6. **`npm audit` in CI**, plus Node 20 → 22 action runner updates.
+
+## Constraints respected
+
+- No secrets, no `.env` files with credentials, no paid services.
+- No fabricated AI responses, usage figures, or connection states.
+- No merge to `main`, no force-push, no deployment that was not verified.
