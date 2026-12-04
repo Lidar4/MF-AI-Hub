@@ -12,18 +12,19 @@ This branch contains a React 18 + TypeScript + Vite frontend preview. The curren
 - npm
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Open the Vite URL (port 5173 by default). Quality checks:
+`npm ci` installs from the committed `package-lock.json`, so local and CI installs resolve identically. Open the Vite URL (port 5173 by default). Quality checks:
 
 ```bash
+npm test
 npm run typecheck
 npm run build
 ```
 
-The GitHub Actions workflow passed these checks on the current feature-branch commit; see [Testing](TESTING.md) for the run and outstanding verification. This does not establish browser, Android, or PWA installation behavior.
+All three run in CI via `.github/workflows/frontend-check.yml` using `npm ci`, npm caching, and a read-only token. See [Testing](TESTING.md) for what has and has not been verified. This does not establish browser, Android, or PWA installation behavior.
 
 ## PWA and mobile
 
